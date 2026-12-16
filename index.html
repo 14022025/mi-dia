@@ -100,6 +100,7 @@ li[data-sw=borrar]::before{content:"Borrar";justify-content:flex-end}
 .fila .txt{display:flex;flex-direction:column;justify-content:center}
 .txt b{font-weight:600;font-size:16px;letter-spacing:-.015em;line-height:1.2;display:block}.txt span{font-size:13.5px;color:var(--med);display:block;margin-top:2px}
 .txt span.ya{color:var(--vino);font-weight:600}
+.txt .hist{margin-top:5px;line-height:1.45}.txt .hist b,.ok .txt .hist b{display:inline;font-size:13.5px;font-weight:700;color:var(--vino);text-decoration:none;letter-spacing:0}
 .fila>.obj{width:50px;height:50px}
 .chk{width:50px;height:50px;flex:none;display:grid;place-items:center}
 .chk::before{content:"";width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 2px #B9B9BE;grid-area:1/1}
@@ -352,10 +353,12 @@ const tira=cuenta=>`<div class="dias">${Array.from({length:7},(_,i)=>mas(hoy(),M
 const obj=n=>`<span class="obj o-${n}"></span>`;
 const vacio=(t,p,o='agenda',x='')=>`<div class="vacio">${obj(o)}<b>${t}</b><p>${p}</p>${x}</div>`;
 const ul=l=>`<ul class="lista">${l.join('')}</ul>`;
-const fila=o=>`<li data-col="${o.col||''}" data-id="${esc(o.id)}" class="${o.ok?'ok':''} ${recien===o.id?'recien':''}"><div class="fila">${o.iz}<button class="txt" data-a="${o.a}" data-id="${esc(o.id)}"><b>${esc(o.t)}</b>${o.s?`<span class="${o.v?'ya':''}">${esc(o.s)}</span>`:''}</button>${o.de||''}</div></li>`;
+const fila=o=>`<li data-col="${o.col||''}" data-id="${esc(o.id)}" class="${o.ok?'ok':''} ${recien===o.id?'recien':''}"><div class="fila">${o.iz}<button class="txt" data-a="${o.a}" data-id="${esc(o.id)}"><b>${esc(o.t)}</b>${o.s?`<span class="${o.v?'ya':''}">${esc(o.s)}</span>`:''}${o.x||''}</button>${o.de||''}</div></li>`;
 const mon=t=>`<span class="mon">${t}</span>`;
 const filaT=t=>{const v=t.fecha<hoy()&&!t.hecha;return fila({col:'tareas',id:t.id,ok:t.hecha,iz:chk('marcar',t.id,t.hecha,'Marcar '+t.texto),a:'tarea',t:t.texto,v,s:[v?'Era para '+bonita(t.fecha).toLowerCase():'',{diaria:'Todos los días',semanal:'Cada semana'}[t.repite],t.aviso?'Con aviso':''].filter(Boolean).map((x,i)=>i?x.toLowerCase():x).join(', '),de:t.hora?mon(hora12(t.hora).replace(/ ([ap]).*/,' $1m')):''})};
-const filaC=c=>{const v=c.fecha&&c.fecha<hoy()&&resta(c);return fila({col:'cuentas',id:c.id,ok:!resta(c),iz:obj('cuenta'),a:'cuenta',t:c.nombre,v,s:[c.tipo==='debo'?'Le debes':'Te debe',c.fecha?(v?'venció ':'para ')+bonita(c.fecha).toLowerCase():''].filter(Boolean).join(', '),de:mon(pesos(resta(c)||c.monto))})};
+const historialC=c=>{const p=c.pagos||[];if(!p.length)return'';const q=c.tipo==='debo'?'Pagaste ':'Te pagó ';
+  return `<span class="hist">Debía ${pesos(c.monto)}`+p.map(x=>`<br>${q}${pesos(x.monto)}, ${esc(bonita(x.fecha).toLowerCase())}`).join('')+(resta(c)?`<br><b>Falta ${pesos(resta(c))}</b>`:'<br><b>Saldada</b>')+`</span>`};
+const filaC=c=>{const v=c.fecha&&c.fecha<hoy()&&resta(c);return fila({col:'cuentas',id:c.id,ok:!resta(c),iz:obj('cuenta'),a:'cuenta',t:c.nombre,v,s:[c.nota||(c.tipo==='debo'?'Le debes':'Te debe'),c.fecha&&resta(c)?(v?'venció ':'para ')+bonita(c.fecha).toLowerCase():''].filter(Boolean).join(', '),de:mon(pesos(resta(c)||c.monto)),x:historialC(c)})};
 const filaM=m=>{const e=m.estado==='enviado';return fila({col:'mensajes',id:m.id,ok:e,iz:e?chk('enviado',m.id,e,'Ya mandé el mensaje a '+m.para):obj('mensaje'),a:'mensaje',t:m.para,s:m.canal+(m.fecha?', '+cuando(m.fecha,m.hora).toLowerCase():', sin fecha'),de:e?'':`<button class="btn" style="min-height:42px;border-radius:14px;padding:0 14px" data-a="mandar" data-id="${esc(m.id)}">Mandar</button>`})};
 const falta=(f,h)=>{if(f<hoy())return'Atrasada';if(!h)return bonita(f);const d=deIso(f);d.setHours(+h.slice(0,2),+h.slice(3,5));const m=Math.round((d-Date.now())/6e4);return m<0?'Ya era hora':m<60?`En ${m} min`:m<1440?`En ${Math.round(m/60)} h`:bonita(f)};
 const boleta=o=>`<section class="boleta">${obj(o.i)}<div class="alto"><span class="ficha">${esc(o.a)}</span>${o.b?` <span class="ficha">${esc(o.b)}</span>`:''}<h3>${esc(o.t)}</h3><p class="don">${ico(o.di||'reloj')}${esc(o.d)}</p></div><div class="bajo"><div><strong class="${String(o.g).length>8?'l':''}">${esc(o.g)}${o.u?`<small>${esc(o.u)}</small>`:''}</strong><p class="pie">${esc(o.p)}</p></div><button class="btn" data-a="${o.ac}" data-id="${esc(o.id)}">${o.bt}${ico(o.bi||'flecha')}</button></div></section>`;
