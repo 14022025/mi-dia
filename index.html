@@ -629,6 +629,7 @@ mandar(id){const m=D.mensajes.get(id);if(!m)return;
   <button type="button" class="btn c" data-a="copiarmsj" data-id="${esc(id)}">Copiar</button><button type="button" class="btn" data-a="yamande" data-id="${esc(id)}">Ya lo mandé</button></div>`)},
 ajustes(){
   hoja('Ajustes',`${cam('nombre','Cómo te llamas',D.perfil.get('yo')?.nombre,'autocomplete="given-name" maxlength="24"')}<label class="btn c">${D.perfil.get('yo')?.foto?'Cambiar mi foto':'Poner mi foto'}<input type="file" id="f-foto" accept="image/*" hidden></label><div><b>Dónde se guarda</b><p class="nota">${{cuenta:'En tu cuenta de Claude, privado para ti.',local:'Solo en este dispositivo.',abriendo:'Todavía abriendo tus datos.'}[modo]}</p></div><div><b>Avisos al celular</b><p class="nota">${CAP.mcp?'Llegan por Google Calendar. Ten esa app instalada y con las notificaciones encendidas.':'Se encienden al abrir la app dentro de Claude, con Google Calendar conectado.'}</p></div>
+  <button type="button" class="btn" data-a="resumen">Copiar resumen de cuentas</button>
   <button type="button" class="btn" data-a="respaldo">Copiar respaldo</button>
   <label class="cam">Traer un respaldo<textarea id="f-resp" placeholder="Pega aquí el respaldo que copiaste"></textarea></label>${ERR}<button class="btn c">Traer mis datos</button>`,async()=>{
     let o;try{o=JSON.parse($('#f-resp').value)}catch{return falla('Ese texto no es un respaldo.')}
@@ -751,6 +752,9 @@ async function correo(id,b){const m=D.mensajes.get(id),k=turno;b.disabled=true;b
   catch(e){const t=['server_unavailable','upstream_error','cancelled','response_too_large'].includes(e?.code)?'No sé si salió. Mira en Enviados de tu Gmail antes de repetirlo.':'No se envió. '+errMcp(e,'Gmail');
     if(k!==turno)return avisoCorto(t);falla(t);b.disabled=false;b.textContent='Enviar a '+m.destino;return}
   if(k===turno)cerrar();const x=D.mensajes.get(id);if(x){escribir('mensajes',id,{...x,estado:'enviado',enviadoEl:hoy()});sincAviso('mensajes',id)}avisoCorto('Correo enviado a '+m.destino+'.')}
+const resumenCuentas=()=>{const L=[...D.cuentas.values()].filter(c=>resta(c)>0),g=t=>L.filter(c=>(c.tipo==='debo')===(t==='debo')).sort((x,y)=>resta(y)-resta(x)),
+  bloque=(t,tit)=>{const r=g(t);return [tit+' — '+pesos(r.reduce((a,c)=>a+resta(c),0)),...(r.length?r.map(c=>'  • '+c.nombre+': '+pesos(resta(c))+(pagado(c)?' (de '+pesos(c.monto)+', ya van '+pesos(pagado(c))+')':'')):['  (nada pendiente)'])].join('\n')};
+  return ['MIS CUENTAS — '+hoy(),'',bloque('me','ME DEBEN'),'',bloque('debo','DEBO')].join('\n')};
 const copiar=async(t,ok)=>{try{await navigator.clipboard.writeText(t);avisoCorto(ok)}catch{avisoCorto('No se pudo copiar en este navegador.')}};
 
 /* iPhone: título que se encoge al bajar, hoja que se cierra arrastrando y cajas que crecen */
@@ -801,6 +805,7 @@ function tocar(b){const{a,id}=b.dataset;
   else if(a==='abonar'){const n=num($('#f-abono').value),r=resta(D.cuentas.get(id));if(!n||n>r)return falla(`Escribe un abono de hasta ${pesos(r)}.`);cerrar();pagar(id,n)}
   else if(a==='copiar')escribir('comidas',dia,{...D.comidas.get(mas(dia,-1))});
   else if(a==='copiarmsj')copiar(D.mensajes.get(id).texto,'Mensaje copiado.');
+  else if(a==='resumen')copiar(resumenCuentas(),'Resumen copiado. Pégalo en tus notas o en un chat.');
   else if(a==='respaldo')copiar(JSON.stringify(volcar()),'Respaldo copiado. Pégalo en tus notas.');
   else if(a==='voz'){if(modo==='abriendo')return avisoCorto(ESPERA);voz()}
   else if(a==='micro')hablar();
