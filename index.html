@@ -389,7 +389,7 @@ cuentas(){
   return`<h1>Te deben <b>${pesos(S(me))}</b></h1><p class="sub">Y tú debes ${pesos(S(yo))}.</p>${S(me)&&S(yo)?`<div class="balanza" aria-hidden="true"><i style="flex:${S(me)}"></i><i style="flex:${S(yo)}"></i></div>`:''}
   ${falsa('cuenta','cuentas','Anotar una cuenta')}
   ${chips('filtro',[['me_deben','Me deben',me.length],['debo','Debo',yo.length],['mes','Este mes',mv.length]],filtro)}
-  ${p?boleta({a:p.fecha?(p.fecha<hoy()?'Vencida':bonita(p.fecha)):'Sin fecha',b:l.length>1?`${l.length} pendientes`:'La única',t:p.nombre,d:p.nota||(debo?'Le debes':'Te debe'),i:'cuenta',di:'persona',g:pesos(resta(p)),p:pagado(p)?'Ya abonado: '+pesos(pagado(p)):'Sin abonos',ac:'saldar',id:p.id,bt:debo?'Pagué':'Me pagó'}):''}
+  ${p?boleta({a:l.some(c=>c.fecha&&c.fecha<hoy())?'Hay vencidas':'Al día',b:l.length+(l.length>1?' cuentas':' cuenta'),t:debo?'Total que debes':'Total que te deben',d:[...new Set(l.map(c=>c.nombre))].join(', '),i:'cuenta',di:'persona',g:pesos(S(l)),p:(tp=>tp?(debo?'Has pagado ':'Te han pagado ')+pesos(tp)+' de '+pesos(cs.filter(c=>c.tipo===filtro).reduce((a,c)=>a+c.monto,0)):'Sin abonos todavía')(cs.filter(c=>c.tipo===filtro).reduce((a,c)=>a+pagado(c),0)),ac:'elegirpago',id:filtro,bt:debo?'Pagué':'Me pagaron'}):''}
   <div class="cab"><h2>${filtro==='mes'?'Este mes':debo?'Lo que debes':'Quién te debe'}</h2><button data-a="gmail">${ico('busca')}Buscar en Gmail</button></div>
   ${filtro==='mes'?`<div class="dos"><div class="v">Gastaste<strong>${pesos(T('gasto'))}</strong></div><div>Te entró<strong>${pesos(T('ingreso'))}</strong></div></div>
    ${mv.length?ul(mv.map(m=>fila({col:'movs',id:m.id,iz:obj('cuenta'),a:'mov',t:m.nombre,s:bonita(m.fecha)+(m.correo?', desde Gmail':''),de:mon((m.tipo==='gasto'?'−':'+')+' '+pesos(m.monto))}))):vacio('Nada este mes','Anota un gasto o tráelos de tu Gmail.','cuenta')}`
@@ -630,6 +630,9 @@ mandar(id){const m=D.mensajes.get(id);if(!m)return;
   hoja('Mandar a '+esc(m.para),`${mail&&m.asunto?`<b>${esc(m.asunto)}</b>`:''}<p class="prev">${esc(m.texto)}</p><p class="nota">${nota}</p>${ERR}
   <div class="acc">${mail?(bien&&CAP.mcp?`<button type="button" class="btn v" style="flex-basis:100%" data-a="correo" data-id="${esc(id)}">Enviar a ${esc(m.destino)}</button>`:''):`<a class="btn v" style="flex-basis:100%" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(m.texto)}">Abrir WhatsApp</a>`}
   <button type="button" class="btn c" data-a="copiarmsj" data-id="${esc(id)}">Copiar</button><button type="button" class="btn" data-a="yamande" data-id="${esc(id)}">Ya lo mandé</button></div>`)},
+elegirpago(t){
+  const l=lis('cuentas').filter(c=>c.tipo===t&&resta(c)).sort(porHora);
+  hoja(t==='debo'?'¿A quién le pagaste?':'¿Quién te pagó?',l.length?ul(l.map(filaC))+'<p class="nota">Toca una cuenta para anotar cuánto pagó.</p>':'<p>No hay cuentas pendientes.</p>')},
 ajustes(){
   hoja('Ajustes',`${cam('nombre','Cómo te llamas',D.perfil.get('yo')?.nombre,'autocomplete="given-name" maxlength="24"')}<label class="btn c">${D.perfil.get('yo')?.foto?'Cambiar mi foto':'Poner mi foto'}<input type="file" id="f-foto" accept="image/*" hidden></label><div><b>Dónde se guarda</b><p class="nota">${{cuenta:'En tu cuenta de Claude, privado para ti.',local:'Solo en este dispositivo.',abriendo:'Todavía abriendo tus datos.'}[modo]}</p></div><div><b>Avisos al celular</b><p class="nota">${CAP.mcp?'Llegan por Google Calendar. Ten esa app instalada y con las notificaciones encendidas.':'Se encienden al abrir la app dentro de Claude, con Google Calendar conectado.'}</p></div>
   <button type="button" class="btn" data-a="resumen">Copiar resumen de cuentas</button>
