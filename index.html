@@ -259,6 +259,8 @@ dialog .lista{margin-block:4px}.ejem{padding:8px 2px}
 .tgs{display:flex;flex-wrap:wrap;gap:7px}.tgs label span{display:block;padding:9px 13px;border-radius:17px;background:var(--gris);font-size:14px;font-weight:600}.tgs input{position:absolute;opacity:0;pointer-events:none}.tgs input:checked+span{background:var(--ink);color:#fff}.tgs .w input:checked+span{background:var(--vino)}
 .kadd{display:flex;gap:8px;margin-bottom:6px}.kadd input{flex:1;min-width:0;height:42px;border:0;border-radius:14px;background:var(--gris);padding:0 14px;font-size:16px;outline:0}
 .kfo{float:right;width:52px;height:52px;object-fit:cover;border-radius:12px;margin:8px 0 6px 10px}.kfg{width:100%;max-height:260px;object-fit:cover;border-radius:16px;margin-bottom:12px}.kfb{width:100%;cursor:pointer}
+.dias .rg{box-shadow:inset 0 -5px 0 var(--vino),var(--som)}.mes .rg{box-shadow:inset 0 -4px 0 var(--vino)}.kmes .rg{box-shadow:inset 0 -5px 0 var(--ink)}.kmes .on.rg{box-shadow:inset 0 -5px 0 #fff}
+.kreg{display:flex;align-items:center;gap:10px;margin-top:14px;background:var(--vino);color:#fff;border-radius:18px;padding:12px 16px}.kreg b{font-size:15px}.kreg span{font-size:13px;margin-left:auto;opacity:1;color:#fff}
 .kmes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px;text-align:center}.kmes small{color:var(--med);font-weight:600;font-size:12px;padding:4px 0}
 .kmes button{position:relative;aspect-ratio:1;border-radius:12px;background:var(--gris);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}.kmes button b{font-size:14px;font-weight:600}.kmes button span{font-size:9.5px;font-weight:600;min-height:11px}
 .kmes button.on{background:var(--vino);color:#fff}.kmes button.lib{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
@@ -380,7 +382,7 @@ function enviado(id){const m=D.mensajes.get(id);if(!m)return;
 const lis=c=>[...D[c]].map(([id,v])=>({...v,id}));
 const porHora=(a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9')||(a.hora||'99').localeCompare(b.hora||'99');
 const chk=(a,id,on,l)=>`<button class="chk" role="checkbox" aria-checked="${!!on}" aria-label="${esc(l)}" data-a="${a}" data-id="${esc(id)}">${ico('hoy')}</button>`;
-const tira=cuenta=>`<div class="dias">${Array.from({length:7},(_,i)=>mas(hoy(),Math.floor(Math.round((deIso(dia)-deIso(hoy()))/864e5)/7)*7+i)).map(f=>{const n=cuenta(f);return`<button data-a="dia" data-id="${f}" aria-pressed="${f===dia}" aria-label="${esc(fmt(f,{weekday:'long',day:'numeric',month:'long'}))}">${f===hoy()?'Hoy':esc(fmt(f,{weekday:'short'}).replace('.',''))}<b>${+f.slice(8)}</b><i class="${n?'':'v'}">${n}</i></button>`}).join('')}</div>`;
+const tira=cuenta=>`<div class="dias">${Array.from({length:7},(_,i)=>mas(hoy(),Math.floor(Math.round((deIso(dia)-deIso(hoy()))/864e5)/7)*7+i)).map(f=>{const n=cuenta(f);return`<button data-a="dia" data-id="${f}" class="${D.comidas.get(f)?.period?'rg':''}" aria-pressed="${f===dia}" aria-label="${esc(fmt(f,{weekday:'long',day:'numeric',month:'long'}))}">${f===hoy()?'Hoy':esc(fmt(f,{weekday:'short'}).replace('.',''))}<b>${+f.slice(8)}</b><i class="${n?'':'v'}">${n}</i></button>`}).join('')}</div>`;
 const obj=n=>`<span class="obj o-${n}"></span>`;
 const vacio=(t,p,o='agenda',x='')=>`<div class="vacio">${obj(o)}<b>${t}</b><p>${p}</p>${x}</div>`;
 const ul=l=>`<ul class="lista">${l.join('')}</ul>`;
@@ -623,7 +625,7 @@ const verAviso=()=>{$('#soloc').hidden=['gasto','ingreso'].includes(F.elements.t
 const HO={
 cal(id){const m=(id||dia).slice(0,7),a=m+'-01',n=new Date(+m.slice(0,4),+m.slice(5),0).getDate(),hueco=(deIso(a).getDay()+6)%7,con=new Set(lis('tareas').filter(t=>!t.hecha).map(t=>t.fecha));const co=new Set([...D.comidas].filter(([,d])=>(d.items||[]).length||MOM.some(([k])=>d[k])).map(x=>x[0]));
   hoja('Calendario',`<div class="mov"><button type="button" class="red izq" data-a="cal" data-id="${mas(a,-1)}" aria-label="Mes anterior">${ico('abajo')}</button>${esc(fmt(a,{month:'long',year:'numeric'}))}<button type="button" class="red der" data-a="cal" data-id="${mas(a,n)}" aria-label="Mes siguiente">${ico('abajo')}</button></div>
-  <div class="mes">${['L','M','M','J','V','S','D'].map(d=>`<span>${d}</span>`).join('')}${'<span></span>'.repeat(hueco)}${Array.from({length:n},(_,i)=>mas(a,i)).map(f=>`<button type="button" data-a="diacal" data-id="${f}" aria-pressed="${f===dia}" class="${con.has(f)?'p':''} ${co.has(f)?'c':''} ${f===hoy()?'h':''}">${+f.slice(8)}</button>`).join('')}</div><p class="nota">Punto de abajo: tareas pendientes. Cuadrito de arriba: comida anotada.</p>`)},
+  <div class="mes">${['L','M','M','J','V','S','D'].map(d=>`<span>${d}</span>`).join('')}${'<span></span>'.repeat(hueco)}${Array.from({length:n},(_,i)=>mas(a,i)).map(f=>`<button type="button" data-a="diacal" data-id="${f}" aria-pressed="${f===dia}" class="${con.has(f)?'p':''} ${co.has(f)?'c':''} ${D.comidas.get(f)?.period?'rg':''} ${f===hoy()?'h':''}">${+f.slice(8)}</button>`).join('')}</div><p class="nota">Punto de abajo: tareas pendientes. Cuadrito de arriba: comida anotada. Franja vino: días de regla.</p>`)},
 avisos(){const l=proximos(),N={tareas:'tarea',cuentas:'cuenta',mensajes:'mensaje'};
   hoja('Avisos',(l.length?'':'')+(l.length?ul(l.map(x=>`<li><button type="button" class="txt" data-a="${N[x.c]}" data-id="${esc(x.id)}"><b>${esc(TIT[x.c](x))}</b><span>${esc(cuando(x.fecha,x.hora||'08:00'))}${x.avisoId?'':', falta ponerlo en el calendario'}</span></button></li>`)):vacio('Sin avisos','Enciende «Avísame al celular» en una tarea, cuenta o mensaje.'))+'<p class="nota">Suenan en tu iPhone por medio de Google Calendar.</p>')},
 tarea(id,tx){const t=D.tareas.get(id)||{fecha:dia,texto:tx};
@@ -662,12 +664,13 @@ ajustes(){
   hoja('Ajustes',`${cam('nombre','Cómo te llamas',D.perfil.get('yo')?.nombre,'autocomplete="given-name" maxlength="24"')}<label class="btn c">${D.perfil.get('yo')?.foto?'Cambiar mi foto':'Poner mi foto'}<input type="file" id="f-foto" accept="image/*" hidden></label><div><b>Dónde se guarda</b><p class="nota">${{cuenta:'En tu cuenta de Claude, privado para ti.',local:'Solo en este dispositivo.',abriendo:'Todavía abriendo tus datos.'}[modo]}</p></div><div><b>Avisos al celular</b><p class="nota">${CAP.mcp?'Llegan por Google Calendar. Ten esa app instalada y con las notificaciones encendidas.':'Se encienden al abrir la app dentro de Claude, con Google Calendar conectado.'}</p></div>
   <button type="button" class="btn" data-a="resumen">Copiar resumen de cuentas</button>
   <button type="button" class="btn" data-a="respaldo">Copiar respaldo</button>
-  <label class="cam">Traer un respaldo<textarea id="f-resp" placeholder="Pega aquí el respaldo que copiaste"></textarea></label>${ERR}<button class="btn c">Traer mis datos</button><p class="nota" style="text-align:center;margin-top:14px">Versión 6 · 16 de diciembre</p>`,async()=>{
+  <label class="cam">Traer un respaldo<textarea id="f-resp" placeholder="Pega aquí el respaldo que copiaste"></textarea></label>${ERR}<button class="btn c">Traer mis datos</button><p class="nota" style="text-align:center;margin-top:14px">Versión 7 · 16 de diciembre</p>`,async()=>{
     let o;try{o=JSON.parse($('#f-resp').value)}catch{return falla('Ese texto no es un respaldo.')}
     const s=v=>typeof v==='string',pl=v=>Number.isFinite(v)&&v>0,OK={tareas:v=>s(v.texto)&&ES_F.test(v.fecha),cuentas:v=>s(v.nombre)&&pl(v.monto)&&(v.pagos||[]).every?.(p=>pl(p?.monto)&&ES_F.test(p.fecha)),movs:v=>s(v.nombre)&&pl(v.monto)&&ES_F.test(v.fecha),comidas:()=>true,perfil:v=>s(v.foto||'')&&s(v.nombre||''),mensajes:v=>s(v.para)&&s(v.texto)};
     const cola=[];for(const c of COLS)for(const[id,v]of Object.entries(o?.[c]||{}))if(v&&typeof v==='object'&&/^[\w-]{1,80}$/.test(id)&&OK[c](v))cola.push([c,id,sinAviso(v)]);
-    if(!cola.length)return falla('No encontré nada para traer.');
-    cerrar();let n=0;for(const x of cola)if(await escribir(...x))n++;avisoCorto(`Guardé ${n} de ${cola.length} cosas.`)})},
+    const del=[];for(const c of COLS)for(const id of(Array.isArray(o?.borrar?.[c])?o.borrar[c]:[]))if(typeof id==='string'&&/^[\w-]{1,80}$/.test(id)&&D[c].has(id))del.push([c,id,null]);
+    if(!cola.length&&!del.length)return falla('No encontré nada para traer.');
+    cerrar();let n=0;for(const x of cola)if(await escribir(...x))n++;let q=0;for(const x of del)if(await escribir(...x))q++;avisoCorto(`Guardé ${n} de ${cola.length} cosas.`+(del.length?` Quité ${q}.`:''))})},
 async gmail(){
   if(!CAP.mcp||!CAP.sample)return hoja('Buscar en Gmail','<span class="obj o-cuenta heroe"></span><p>Esta parte funciona al abrir la app dentro de Claude, con tu Gmail conectado.</p><p class="nota">Mientras tanto, anota tus cuentas a mano.</p>');
   const k=hoja('Buscar en Gmail','<span class="obj o-cuenta heroe"></span><p role="status" id="gst">Buscando recibos y pagos de los últimos 30 días…</p><p class="nota">Solo lee. Tú eliges qué se guarda.</p>'),di=t=>{if(k===turno)$('#gst').textContent=t};
@@ -717,6 +720,7 @@ async function reduce(a){const u=URL.createObjectURL(a),i=new Image();try{i.src=
 const btnFoto=(id,t)=>`<label class="btn c kfb">${ico('comida')}${t}<input type="file" accept="image/*" id="${id}" hidden></label>`;
 const momentoYa=f=>{const l=itemsDe(f);if(f!==hoy())return(MOM.find(([k])=>!l.some(i=>i.meal===k))||MOM[0])[0];const h=new Date().getHours();return h<10?'desayuno':h<15?'almuerzo':h<18?'snack':'cena'};
 const ultimoDia=(antes)=>[...D.comidas].filter(([f,d])=>(d.items||[]).length&&(!antes||f<antes)).map(x=>x[0]).sort().pop();
+const reglaN=f=>{if(!dd(f).period)return 0;let n=1,g=mas(f,-1);while(dd(g).period){n++;g=mas(g,-1)}return n};
 const hora=()=>new Date().toTimeString().slice(0,5);
 
 function vDia(){
@@ -730,8 +734,8 @@ function vDia(){
   const meds=listaMeds().filter(m=>m.daily||(m.wdays||[]).includes(deIso(dia).getDay()));
   const sug=(()=>{if(!M.prot||S.p>=M.prot)return[];const m=new Map();for(const[f,d]of D.comidas)for(const i of d.items||[]){if((+i.prot||0)<15||(i.tags||[]).some(t=>AVISO.has(t)))continue;const k=i.name.trim().toLowerCase(),x=m.get(k)||{n:0,i};x.n++;x.i=i;m.set(k,x)}return[...m.values()].sort((a,b)=>b.n-a.n).slice(0,4).map(x=>x.i)})();
   const filaA=i=>`<li class="ap"><button data-a="kap" data-id="${i.id}">${fotoOk(i.photo)?`<img class="kfo" src="${i.photo}" alt="">`:''}<b>${esc(i.name)}</b><span>${esc([i.at,i.size&&i.size!=='m'?TAM.find(t=>t[0]===i.size)?.[1]:'',i.kcal?'~'+nf((kc(i)[0]+kc(i)[1])/2)+' kcal':'',i.prot?i.prot+' g de proteína':''].filter(Boolean).join(' · '))}</span>${tagsH(i.tags)}</button></li>`;
-  const ult=itemsDe(dia).length?null:ultimoDia(dia);
-  return`${ult?`<button class="btn c" style="width:100%;margin-top:14px" data-a="kir" data-id="${ult}">Ver mi último día anotado (${esc(fmt(ult,{day:'numeric',month:'short'}))})</button>`:''}<div class="dos"><button class="btn kt" data-a="klibre" aria-pressed="${!!c.free}">Día libre</button><button class="btn kt" data-a="kregla" aria-pressed="${!!c.period}">Estoy en la regla</button></div>
+  const ult=itemsDe(dia).length?null:ultimoDia(dia),rn=reglaN(dia);
+  return`${ult?`<button class="btn c" style="width:100%;margin-top:14px" data-a="kir" data-id="${ult}">Ver mi último día anotado (${esc(fmt(ult,{day:'numeric',month:'short'}))})</button>`:''}${rn?`<div class="kreg"><b>Regla · día ${rn}</b><span>${rn===1?'Empezó hoy':'Desde el '+esc(fmt(mas(dia,1-rn),{day:'numeric',month:'long'}))}</span></div>`:''}<div class="dos"><button class="btn kt" data-a="klibre" aria-pressed="${!!c.free}">Día libre</button><button class="btn kt" data-a="kregla" aria-pressed="${!!c.period}">Estoy en la regla</button></div>
   <div class="kcard"><div class="kn"><b>${S.n?nf(S.mid):'—'}</b><span>calorías aprox.${S.n&&S.band>=50?` (±${nf(S.band)})`:''}${M.kcalHi?` · meta ${nf(M.kcalLo)}–${nf(M.kcalHi)}`:''}</span></div>${M.kcalHi&&S.n?kbar(S.mid,M.kcalHi):''}
   <div class="kn"><b>${nf(S.p)} g</b><span>de proteína${M.prot?` · meta ${nf(M.prot)}`:''}</span></div>${M.prot?kbar(S.p,M.prot):''}
   ${M.kcalHi||M.prot||M.waterMl?'':'<button class="btn c" style="width:100%;margin-top:6px" data-a="kmetas">Poner mis metas</button>'}</div>
@@ -755,9 +759,10 @@ function vMes(){
   const top=cuenta(i=>[i.name.trim().toLowerCase()]),tg=cuenta(i=>i.tags||[]);
   const dp=pesos.length>1?(deIso(pesos.at(-1)[0])-deIso(pesos[0][0]))/864e5:0;
   return`<div class="mov"><button type="button" class="red izq" data-a="kmes" data-id="${mas(m0,-1)}" aria-label="Mes anterior">${ico('abajo')}</button>${esc(fmt(m0,{month:'long',year:'numeric'}))}<button type="button" class="red der" data-a="kmes" data-id="${mas(m0,n)}" aria-label="Mes siguiente">${ico('abajo')}</button></div>
-  <div class="kmes">${['L','M','M','J','V','S','D'].map(x=>`<small>${x}</small>`).join('')}${'<i></i>'.repeat(hueco)}${dias.map((f,i)=>{const s=sumaDia(f),c=dd(f),on=itemsDe(f).length;return`<button data-a="kir" data-id="${f}" class="${on?'on':''} ${c.free?'lib':''}" aria-label="${esc(bonita(f))}"><b>${i+1}</b><span>${s.n?nf(s.mid):on?'·':''}</span>${c.period?'<em></em>':''}</button>`}).join('')}</div>
+  <div class="kmes">${['L','M','M','J','V','S','D'].map(x=>`<small>${x}</small>`).join('')}${'<i></i>'.repeat(hueco)}${dias.map((f,i)=>{const s=sumaDia(f),c=dd(f),on=itemsDe(f).length;return`<button data-a="kir" data-id="${f}" class="${on?'on':''} ${c.free?'lib':''} ${c.period?'rg':''}" aria-label="${esc(bonita(f))}${c.period?', regla':''}"><b>${i+1}</b><span>${s.n?nf(s.mid):on?'·':''}</span>${c.period?'<em></em>':''}</button>`}).join('')}</div>
   <p class="nota" style="margin:8px 4px 0">Vino = día anotado · borde = día libre · punto = regla. Toca un día para abrirlo.</p>
   <div class="kcard" style="margin-top:14px"><div class="kh"><b>Resumen del mes</b></div>
+  ${(()=>{const r=dias.filter(f=>dd(f).period);if(!r.length)return'';const g=[];for(const f of r){const u=g.at(-1);if(u&&mas(u[1],1)===f)u[1]=f;else g.push([f,f])}return`<p class="kv">Regla: <b>${g.map(([a,b])=>a===b?esc(fmt(a,{day:'numeric',month:'short'})):esc(fmt(a,{day:'numeric'}))+' al '+esc(fmt(b,{day:'numeric',month:'short'}))).join(' · ')}</b> (${r.length} ${r.length>1?'días':'día'})</p>`})()}
   <p class="kv">Días anotados: <b>${reg.length}</b> de ${n}${libres?` · libres: <b>${libres}</b>`:''}</p>
   ${conK.length?`<p class="kv">Promedio: <b>${nf(prom(conK,'mid'))}</b> calorías al día${M.kcalHi?` (meta ${nf(M.kcalLo)}–${nf(M.kcalHi)})`:''}</p>`:''}
   ${reg.length?`<p class="kv">Proteína promedio: <b>${nf(prom(ss,'p'))} g</b>${M.prot?` (meta ${nf(M.prot)})`:''}</p>`:''}
@@ -803,7 +808,7 @@ kap(id){const f=dia;let it={meal:momentoYa(f),size:'m',tags:[],name:'',at:f===ho
     const n={id:esNuevo?nuevo():id,at:o.at||'',meal:o.meal,name:o.name,size:o.size||'m',tags,prot:num(o.prot)||0};if(y)n.kcal={lo:x,hi:y};
     if(it.photo)n.photo=it.photo;const l=itemsDe(f),items=esNuevo?[...l,n]:l.map(i=>{if(i.id!==id)return i;const m={...i,...n};if(!n.kcal)delete m.kcal;return m});
     const p={items};if(leg)p[leg]='';cerrar();guarda(f,p)})},
-kdel(id){cerrar();guarda(dia,{items:itemsDe(dia).filter(i=>i.id!==id)})},
+kdel(id){const f=dia,x=itemsDe(f).find(i=>i.id===id);cerrar();guarda(f,{items:itemsDe(f).filter(i=>i.id!==id)});if(x)avisoCorto('Borrado.',()=>guarda(f,{items:[...itemsDe(f),x]}))},
 kmetas(){const M=metas();hoja('Mis metas',`<p class="nota">Con esto te digo cómo vas. Si no quieres alguna, déjala vacía.</p>${cam('kcalLo','Calorías al día: desde',M.kcalLo||'','inputmode="numeric"')}${cam('kcalHi','Calorías al día: hasta',M.kcalHi||'','inputmode="numeric"')}${cam('prot','Proteína al día (gramos)',M.prot||'','inputmode="numeric"')}${cam('waterMl','Agua al día (ml)',M.waterMl||'','inputmode="numeric"')}${cam('termoMl','Cuánto cabe en tu termo (ml)',M.termoMl||'','inputmode="numeric"')}${ERR}`,()=>{const o=val();cerrar();escribir('perfil','meta',{kcalLo:num(o.kcalLo),kcalHi:num(o.kcalHi),prot:num(o.prot),waterMl:num(o.waterMl),termoMl:num(o.termoMl)||1000})})},
 kmeds(){const l=listaMeds();hoja('Mis medicinas',`${l.length?`<ul class="kl">${l.map(m=>`<li class="ap"><button data-a="kmed" data-id="${esc(m.id)}"><b>${esc(m.n)}</b><span>${esc(m.dose||'')}${m.dose?' · ':''}${m.daily?'Todos los días':(m.wdays||[]).map(d=>DS[d]).join(', ')}</span></button></li>`).join('')}</ul>`:'<p class="nota">Aún no tienes ninguna.</p>'}<button type="button" class="btn" style="width:100%;margin-top:12px" data-a="kmed" data-id="nueva">Agregar medicina</button>`)},
 kmed(id){const l=listaMeds(),m=l.find(x=>x.id===id)||{n:'',dose:'',daily:true,wdays:[]},esN=!l.some(x=>x.id===id);
@@ -812,7 +817,7 @@ kmed(id){const l=listaMeds(),m=l.find(x=>x.id===id)||{n:'',dose:'',daily:true,wd
     const nm={id:esN?nuevo():id,n:o.n,dose:o.dose,daily:o.modo!=='d',wdays:o.modo==='d'?wd:[]};cerrar();escribir('perfil','meds',{list:esN?[...l,nm]:l.map(x=>x.id===id?nm:x)})})},
 kmedx(id){cerrar();escribir('perfil','meds',{list:listaMeds().filter(x=>x.id!==id)})},
 kck(id){const[k,i]=id.split(':'),c=compra();c[k]=(c[k]||[]).map(x=>x.id===i?{...x,done:!x.done}:x);escribir('perfil','compra',c)},
-kcx(id){const[k,i]=id.split(':'),c=compra();c[k]=(c[k]||[]).filter(x=>x.id!==i);escribir('perfil','compra',c)},
+kcx(id){const[k,i]=id.split(':'),c=compra(),x=(c[k]||[]).find(y=>y.id===i);c[k]=(c[k]||[]).filter(y=>y.id!==i);escribir('perfil','compra',c);if(x)avisoCorto('Quitado.',()=>{const d=compra();d[k]=[x,...(d[k]||[])];escribir('perfil','compra',d)})},
 kcl(id){const c=compra();c[id]=(c[id]||[]).filter(x=>!x.done);escribir('perfil','compra',c)},
 krece(id){const r=recetas().find(x=>x.id===id)||{nombre:'',ingredientes:'',pasos:''},esN=!recetas().some(x=>x.id===id);
   hoja(esN?'Nueva receta':'Editar receta',`${cam('nombre','Nombre',r.nombre,'maxlength="80"')}<label class="cam">Ingredientes (uno por línea)<textarea name="ingredientes" rows="6">${esc(r.ingredientes)}</textarea></label><label class="cam">Cómo se hace<textarea name="pasos" rows="6">${esc(r.pasos)}</textarea></label>${ERR}${esN?'':`<button type="button" class="borra" data-a="krecx" data-id="${esc(id)}">Borrar</button>`}`,()=>{
@@ -824,6 +829,9 @@ krecc(id){const r=recetas().find(x=>x.id===id);if(!r)return;const c=compra(),ya=
   cerrar();csub='compra';escribir('perfil','compra',c);avisoCorto(n?`Pasé ${n} a tu lista de compra.`:'Ya estaba todo en la lista.')},
 krecx(id){cerrar();escribir('perfil',id,null)}
 });
+let sx=null;
+document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=tab==='comidas'&&csub==='dia'&&!H.open&&e.target.closest('#vista')&&!e.target.closest('.dias,input,textarea')?{x:t.clientX,y:t.clientY}:null},{passive:true});
+document.addEventListener('touchend',e=>{if(!sx)return;const t=e.changedTouches[0],dx=t.clientX-sx.x,dy=t.clientY-sx.y;sx=null;if(Math.abs(dx)>80&&Math.abs(dy)<45){dia=mas(dia,dx<0?1:-1);pintar()}},{passive:true});
 document.addEventListener('submit',e=>{const k=e.target.dataset?.kf;if(!k)return;e.preventDefault();e.stopImmediatePropagation();const i=e.target.querySelector('input'),t=i.value.trim();if(!t)return;const c=compra();(c[k]=c[k]||[]).unshift({id:nuevo(),name:t,done:false});i.value='';escribir('perfil','compra',c)},true);
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='kfoto'&&t.files?.[0]){const ph=await reduce(t.files[0]);t.value='';if(!ph)return avisoCorto('Esa foto no se pudo abrir.');const id=nuevo(),f=dia;
