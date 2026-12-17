@@ -664,7 +664,7 @@ ajustes(){
   hoja('Ajustes',`${cam('nombre','Cómo te llamas',D.perfil.get('yo')?.nombre,'autocomplete="given-name" maxlength="24"')}<label class="btn c">${D.perfil.get('yo')?.foto?'Cambiar mi foto':'Poner mi foto'}<input type="file" id="f-foto" accept="image/*" hidden></label><div><b>Dónde se guarda</b><p class="nota">${{cuenta:'En tu cuenta de Claude, privado para ti.',local:'Solo en este dispositivo.',abriendo:'Todavía abriendo tus datos.'}[modo]}</p></div><div><b>Avisos al celular</b><p class="nota">${CAP.mcp?'Llegan por Google Calendar. Ten esa app instalada y con las notificaciones encendidas.':'Se encienden al abrir la app dentro de Claude, con Google Calendar conectado.'}</p></div>
   <button type="button" class="btn" data-a="resumen">Copiar resumen de cuentas</button>
   <button type="button" class="btn" data-a="respaldo">Copiar respaldo</button>
-  <label class="cam">Traer un respaldo<textarea id="f-resp" placeholder="Pega aquí el respaldo que copiaste"></textarea></label>${ERR}<button class="btn c">Traer mis datos</button><p class="nota" style="text-align:center;margin-top:14px">Versión 10 · 17 de diciembre</p>`,async()=>{
+  <label class="cam">Traer un respaldo<textarea id="f-resp" placeholder="Pega aquí el respaldo que copiaste"></textarea></label>${ERR}<button class="btn c">Traer mis datos</button><p class="nota" style="text-align:center;margin-top:14px">Versión 11 · 17 de diciembre</p>`,async()=>{
     let o;try{o=JSON.parse($('#f-resp').value)}catch{return falla('Ese texto no es un respaldo.')}
     const s=v=>typeof v==='string',pl=v=>Number.isFinite(v)&&v>0,OK={tareas:v=>s(v.texto)&&ES_F.test(v.fecha),cuentas:v=>s(v.nombre)&&pl(v.monto)&&(v.pagos||[]).every?.(p=>pl(p?.monto)&&ES_F.test(p.fecha)),movs:v=>s(v.nombre)&&pl(v.monto)&&ES_F.test(v.fecha),comidas:()=>true,perfil:v=>s(v.foto||'')&&s(v.nombre||''),mensajes:v=>s(v.para)&&s(v.texto)};
     const cola=[];for(const c of COLS)for(const[id,v]of Object.entries(o?.[c]||{}))if(v&&typeof v==='object'&&/^[\w-]{1,80}$/.test(id)&&OK[c](v))cola.push([c,id,sinAviso(v)]);
@@ -796,8 +796,25 @@ function vMes(){
   ${reg.length?`<p class="kv">Proteína promedio: <b>${nf(prom(ss,'p'))} g</b>${M.prot?` (meta ${nf(M.prot)})`:''}</p>`:''}
   ${pesos.length?`<p class="kv">Peso: <b>${String(pesos[0][1]).replace('.',',')}</b> → <b>${String(pesos.at(-1)[1]).replace('.',',')} kg</b> · entre ${String(Math.min(...pesos.map(x=>x[1]))).replace('.',',')} y ${String(Math.max(...pesos.map(x=>x[1]))).replace('.',',')}</p>${dp<21?'<p class="nota">Con menos de 3 semanas de pesos, lo que ves es sobre todo agua y comida del día. Mira la tendencia, no un día.</p>':''}`:''}
   ${!reg.length?'<p class="nota">Este mes no hay nada anotado.</p>':''}</div>
+
+  ${antes(m0,M)}
   ${top.length?`<div class="kcard"><div class="kh"><b>Lo que más comes</b></div><div class="kpills">${top.map(([k,v])=>`<span>${esc(k)} <small>${v}</small></span>`).join('')}</div></div>`:''}
   ${tg.length?`<div class="kcard"><div class="kh"><b>Lo que más marcaste</b></div><div class="kpills">${tg.map(([k,v])=>`<span class="${AVISO.has(k)?'av':''}">${esc(TAGS.find(x=>x[0]===k)?.[1]||k)} <small>${v}</small></span>`).join('')}</div></div>`:''}`}
+
+function antes(m0,M){
+  const ms=[...new Set([...D.comidas].filter(([f,d])=>(d.items||[]).length||d.weight>0).map(x=>x[0].slice(0,7)))].sort();
+  if(ms.length<1)return'';
+  const filas=ms.map(m=>{const fs=[...D.comidas].filter(([f,d])=>f.startsWith(m)).map(x=>x[0]).sort(),conK=fs.map(f=>({f,...sumaDia(f)})).filter(x=>x.n),pw=fs.map(f=>dd(f).weight).filter(w=>w>0);
+    const prom=conK.length?conK.reduce((a,x)=>a+x.mid,0)/conK.length:0,[g]=gasto(M,fs.at(-1)),def=g&&prom?Math.round(g-prom):null,pr=conK.length?conK.reduce((a,x)=>a+x.p,0)/conK.length:0;
+    return{m,dias:fs.filter(f=>itemsDe(f).length).length,prom,def,pr,w0:pw[0],w1:pw.at(-1),wmin:pw.length?Math.min(...pw):0,wmax:pw.length?Math.max(...pw):0}});
+  const pesos=filas.filter(x=>x.w0),total=filas.reduce((a,x)=>a+x.dias,0),conP=filas.filter(x=>x.prom);
+  const fm=m=>fmt(m+'-01',{month:'long',year:'numeric'}),rn=x=>String(x).replace('.',',');
+  const lineas=filas.slice().reverse().map(x=>`<div class="ks"><span><b>${esc(fm(x.m))}</b></span><span style="text-align:right">${x.dias} ${x.dias===1?'día':'días'}${x.prom?` · ${nf(x.prom)} cal`:''}${x.def!==null?` · ${x.def>=0?'déficit '+nf(x.def):'de más '+nf(-x.def)}`:''}${x.pr?` · ${nf(x.pr)} g prot.`:''}${x.w0?` · ${rn(x.w0)}${x.w1!==x.w0?' → '+rn(x.w1):''} kg`:''}</span></div>`).join('');
+  const dif=pesos.length?pesos.at(-1).w1-pesos[0].w0:0,tot=conP.length?conP.reduce((a,x)=>a+x.prom*x.dias,0)/conP.reduce((a,x)=>a+x.dias,0):0;
+  return`<div class="kcard"><div class="kh"><b>Cómo venías antes</b><span>mes por mes</span></div>${lineas}
+  <p class="kv">En total: <b>${total}</b> ${total===1?'día anotado':'días anotados'}${tot?`, comiendo en promedio <b>${nf(tot)}</b> calorías`:''}.</p>
+  ${pesos.length&&(pesos.length>1||pesos[0].w0!==pesos[0].w1)?`<p class="kv">Peso: de <b>${rn(pesos[0].w0)}</b> a <b>${rn(pesos.at(-1).w1)} kg</b> (${dif>0?'+':''}${rn(dif.toFixed(1))} kg).</p>`:''}
+  ${ms.length<2?'<p class="nota">Solo tengo datos de un mes. Si tienes anotaciones de antes, pásamelas y las sumo aquí.</p>':''}</div>`}
 
 function vCompra(){const c=compra();
   return`<p class="nota" style="margin:16px 4px 0">Escribe y toca Enter. Toca el círculo cuando lo compres.</p>`+CL.map(([k,n])=>{const l=c[k]||[];return`<section class="kcard"><div class="kh"><b>${n}</b>${l.some(x=>x.done)?`<button class="kl2" data-a="kcl" data-id="${k}">Quitar los comprados</button>`:''}</div>
