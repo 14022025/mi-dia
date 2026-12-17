@@ -278,7 +278,7 @@ dialog .lista{margin-block:4px}.ejem{padding:8px 2px}
 {
 const $=(s,e=document)=>e.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const I={hoy:'<path d="M4 12l5 5L20 6"/>',cuentas:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10.5h18M15 15h2"/>',comidas:'<path d="M4 3v5a3 3 0 006 0V3M7 11v10M18 21V3c-3 1.500-4 5-4 9h4"/>',mensajes:'<path d="M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2h-7l-5 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2z"/>',mas:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',busca:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',perillas:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>',campana:'<path d="M6 10a6 6 0 0112 0c0 5 2 6.500 2 6.500H4S6 15 6 10zM10 20h4"/>',persona:'<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',reloj:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',flecha:'<path d="M7 17L17 7M9 7h8v8"/>',abajo:'<path d="M6 9l6 6 6-6"/>',lapiz:'<path d="M5 19l1-4L16 5l3 3L9 18z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/>',bolsa:'<path d="M6 8h12l1 12H5zM9 8V7a3 3 0 016 0v1"/>'};
+const I={hoy:'<path d="M4 12l5 5L20 6"/>',cuentas:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10.5h18M15 15h2"/>',comidas:'<path d="M4 3v5a3 3 0 006 0V3M7 11v10M18 21V3c-3 1.500-4 5-4 9h4"/>',mensajes:'<path d="M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2h-7l-5 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2z"/>',mas:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',busca:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',perillas:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>',campana:'<path d="M6 10a6 6 0 0112 0c0 5 2 6.500 2 6.500H4S6 15 6 10zM10 20h4"/>',persona:'<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',reloj:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',flecha:'<path d="M7 17L17 7M9 7h8v8"/>',abajo:'<path d="M6 9l6 6 6-6"/>',lapiz:'<path d="M5 19l1-4L16 5l3 3L9 18z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/>',bolsa:'<path d="M6 8h12l1 12H5zM9 8V7a3 3 0 016 0v1"/>',correo:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/>'};
 const ico=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const COLS=['tareas','cuentas','movs','comidas','mensajes','perfil'];
 const D=Object.fromEntries(COLS.map(c=>[c,new Map()]));
@@ -601,7 +601,7 @@ function pintar(){
   const P={hoy:at,cuentas:cu,mensajes:me};document.querySelectorAll('nav button').forEach(b=>{const k=b.dataset.id;b.toggleAttribute('aria-current',false);if(tab===k)b.setAttribute('aria-current','page');$('i',b).hidden=!P[k]});recien=null;
 }
 
-$('nav').innerHTML=[['hoy','Mi día'],['cuentas','Cuentas'],['comidas','Comidas'],['mensajes','Mensajes']].map(([k,n])=>`<button data-a="tab" data-id="${k}" aria-label="${n}">${ico(k)}<span>${n}</span><i hidden></i></button>`).join('');
+$('nav').innerHTML=[['hoy','Mi día'],['cuentas','Cuentas'],['comidas','Comidas'],['mensajes','Mensajes'],['correo','Correo']].map(([k,n])=>`<button data-a="tab" data-id="${k}" aria-label="${n}">${ico(k)}<span>${n}</span><i hidden></i></button>`).join('');
 const entra=()=>{const v=$('#vista');v.classList.remove('entra');v.offsetWidth;v.classList.add('entra');setTimeout(()=>v.classList.remove('entra'),700)};
 /* ventanas */
 let alGuardar=null,turno=0;
@@ -664,7 +664,7 @@ ajustes(){
   hoja('Ajustes',`${cam('nombre','Cómo te llamas',D.perfil.get('yo')?.nombre,'autocomplete="given-name" maxlength="24"')}<label class="btn c">${D.perfil.get('yo')?.foto?'Cambiar mi foto':'Poner mi foto'}<input type="file" id="f-foto" accept="image/*" hidden></label><div><b>Dónde se guarda</b><p class="nota">${{cuenta:'En tu cuenta de Claude, privado para ti.',local:'Solo en este dispositivo.',abriendo:'Todavía abriendo tus datos.'}[modo]}</p></div><div><b>Avisos al celular</b><p class="nota">${CAP.mcp?'Llegan por Google Calendar. Ten esa app instalada y con las notificaciones encendidas.':'Se encienden al abrir la app dentro de Claude, con Google Calendar conectado.'}</p></div>
   <button type="button" class="btn" data-a="resumen">Copiar resumen de cuentas</button>
   <button type="button" class="btn" data-a="respaldo">Copiar respaldo</button>
-  <label class="cam">Traer un respaldo<textarea id="f-resp" placeholder="Pega aquí el respaldo que copiaste"></textarea></label>${ERR}<button class="btn c">Traer mis datos</button><p class="nota" style="text-align:center;margin-top:14px">Versión 7 · 16 de diciembre</p>`,async()=>{
+  <label class="cam">Traer un respaldo<textarea id="f-resp" placeholder="Pega aquí el respaldo que copiaste"></textarea></label>${ERR}<button class="btn c">Traer mis datos</button><p class="nota" style="text-align:center;margin-top:14px">Versión 8 · 17 de diciembre</p>`,async()=>{
     let o;try{o=JSON.parse($('#f-resp').value)}catch{return falla('Ese texto no es un respaldo.')}
     const s=v=>typeof v==='string',pl=v=>Number.isFinite(v)&&v>0,OK={tareas:v=>s(v.texto)&&ES_F.test(v.fecha),cuentas:v=>s(v.nombre)&&pl(v.monto)&&(v.pagos||[]).every?.(p=>pl(p?.monto)&&ES_F.test(p.fecha)),movs:v=>s(v.nombre)&&pl(v.monto)&&ES_F.test(v.fecha),comidas:()=>true,perfil:v=>s(v.foto||'')&&s(v.nombre||''),mensajes:v=>s(v.para)&&s(v.texto)};
     const cola=[];for(const c of COLS)for(const[id,v]of Object.entries(o?.[c]||{}))if(v&&typeof v==='object'&&/^[\w-]{1,80}$/.test(id)&&OK[c](v))cola.push([c,id,sinAviso(v)]);
@@ -786,6 +786,23 @@ V.comidas=()=>{
   ${chips('ksub',[['dia','Día',''],['mes','Mes',''],['compra','Compra',nc||''],['recetas','Recetas',recetas().length||'']],csub)}
   ${csub==='dia'?semana(f=>itemsDe(f).length):''}${csub==='dia'?vDia():csub==='mes'?vMes():csub==='compra'?vCompra():vRecetas()}`};
 
+
+/* correo: lo importante de Gmail, sin publicidad. Los correos llegan con "Traer un respaldo". */
+let csec='kaiva';
+const CT={pago:'Pago',cliente:'Cliente',tarea:'Por hacer',aviso:'Aviso'};
+const corr=q=>(D.perfil.get('correo-'+q)?.items||[]);
+V.correo=()=>{
+  const L=corr(csec).slice().sort((a,b)=>(a.visto?1:0)-(b.visto?1:0)||String(b.cuando).localeCompare(String(a.cuando))),nv=q=>corr(q).filter(x=>!x.visto).length,act=D.perfil.get('correo-'+csec)?.act;
+  return`<h1>Lo importante <b>de tu correo.</b></h1><p class="sub">Pagos, clientes y cosas por hacer. Sin publicidad.</p>
+  ${chips('cs',[['kaiva','Kaiva',nv('kaiva')||''],['personal','Personal',nv('personal')||'']],csec)}
+  ${act?`<p class="nota" style="margin-top:14px">Revisado el ${esc(fmt(act,{day:'numeric',month:'long'}))}</p>`:''}
+  ${L.length?ul(L.map(x=>fila({id:csec+':'+x.id,iz:`<span class="obj o-mensaje" aria-hidden="true"></span>`,a:'cabrir',t:x.asunto,s:(CT[x.tipo]||'Aviso')+' · '+x.de+(x.cuando?' · '+bonita(x.cuando):''),v:x.visto,x:x.resumen?`<span class="${x.visto?'ya':''}">${esc(x.resumen)}</span>`:'',de:`<button class="kx" data-a="cvisto" data-id="${esc(csec+':'+x.id)}" aria-label="${x.visto?'Marcar como no visto':'Ya lo vi'}">${ico(x.visto?'reloj':'hoy')}</button>`}))):
+  vacio(csec==='kaiva'?'Aún no hay correos':'Falta conectar tu correo personal',csec==='kaiva'?'Pídele a Claude: "revisa el Gmail de Kaiva y dame el respaldo del correo". Lo pegas en Ajustes → Traer un respaldo.':'Tu Gmail personal no está conectado a Claude. Cuando lo esté, aquí saldrá solo lo importante.','agenda')}`};
+Object.assign(HO,{
+cs(id){csec=id;pintar();scrollTo(0,0)},
+cabrir(id){const[q,i]=id.split(':'),x=corr(q).find(y=>y.id===i);if(!x)return;if(!x.visto)HO.cvisto(id);if(x.url)window.open(x.url,'_blank','noopener')},
+cvisto(id){const[q,i]=id.split(':'),d=D.perfil.get('correo-'+q);if(!d)return;escribir('perfil','correo-'+q,{...d,items:d.items.map(y=>y.id===i?{...y,visto:!y.visto}:y)})}
+});
 Object.assign(HO,{
 ksub(id){csub=id;cmesv=null;pintar();scrollTo(0,0)},
 kmes(id){cmesv=id;pintar()},
