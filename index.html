@@ -307,10 +307,14 @@ const pagado=c=>(c.pagos||[]).reduce((a,p)=>a+p.monto,0);
 const resta=c=>Math.max(0,c.monto-pagado(c));
 
 /* guardado: en la cuenta de Claude si se puede; si no, en este dispositivo */
-const LL='mi-dia',colas={};
+/* `mi-dia` es el historial original del dispositivo. Nunca se toca al entrar a la nube. */
+const LL='mi-dia',LN='mi-dia-sync-v1',colas={};
 const ruta=c=>`data/users/${uid}/lists/${c}`;
 const volcar=()=>Object.fromEntries(COLS.map(c=>[c,Object.fromEntries(D[c])]));
 const local=()=>{try{localStorage.setItem(LL,JSON.stringify(volcar()));return true}catch{return false}};
+const llaveNube=()=>`${LN}:${uid||'sin-cuenta'}`;
+const localNube=()=>{try{localStorage.setItem(llaveNube(),JSON.stringify(volcar()));return true}catch{return false}};
+const leerNubeLocal=()=>{try{return JSON.parse(localStorage.getItem(llaveNube())||'{}')}catch{return {}}};
 const ESPERA='Espera un momento, estoy abriendo tus datos.';
 function escribir(col,id,v){
   if(modo==='abriendo'){avisoCorto(ESPERA);return Promise.resolve(false)}
@@ -319,10 +323,27 @@ function escribir(col,id,v){
   if(modo==='local'){const ok=local();if(!ok)avisoCorto('Este navegador no deja guardar. Lo que anotes se pierde al cerrar.');return Promise.resolve(ok)}
   if(modo==='nube'){
     const k=col+'/'+id,guardar=()=>v?CAP.sync.from('mi_dia_items').upsert({owner_id:uid,collection:col,item_id:id,payload:JSON.parse(JSON.stringify(v)),updated_at:new Date().toISOString()},{onConflict:'owner_id,collection,item_id'}):CAP.sync.from('mi_dia_items').delete().eq('owner_id',uid).eq('collection',col).eq('item_id',id);
-    return colas[k]=(colas[k]||Promise.resolve()).then(guardar).then(({error})=>{if(error)throw error;local();return true},e=>{avisoCorto('Quedó guardado en este dispositivo, pero no se pudo sincronizar. Revisa tu conexión.');local();return false});
+    return colas[k]=(colas[k]||Promise.resolve()).then(guardar).then(({error})=>{if(error)throw error;localNube();return true},e=>{avisoCorto('No se pudo sincronizar todavía. Revisa tu conexión antes de cerrar.');localNube();return false});
   }
   const k=col+'/'+id,ref=CAP.db.collection(ruta(col)).doc(id);
   return colas[k]=(colas[k]||Promise.resolve()).then(()=>v?ref.set(JSON.parse(JSON.stringify(v))):ref.delete()).then(()=>true,e=>{avisoCorto(e?.code==='quota_exceeded'?'El espacio está lleno. Borra cosas viejas para seguir.':'No se pudo guardar. Revisa la conexión y vuelve a intentarlo.');return false});
+}
+function cosasDeRespaldo(o){
+  const s=v=>typeof v==='string',pl=v=>Number.isFinite(v)&&v>0,OK={tareas:v=>s(v.texto)&&ES_F.test(v.fecha),cuentas:v=>s(v.nombre)&&pl(v.monto)&&(v.pagos||[]).every?.(p=>pl(p?.monto)&&ES_F.test(p.fecha)),movs:v=>s(v.nombre)&&pl(v.monto)&&ES_F.test(v.fecha),comidas:()=>true,perfil:v=>s(v.foto||'')&&s(v.nombre||''),mensajes:v=>s(v.para)&&s(v.texto)};
+  const cola=[];for(const c of COLS)for(const[id,v]of Object.entries(o?.[c]||{}))if(v&&typeof v==='object'&&/^[\w-]{1,80}$/.test(id)&&OK[c](v))cola.push([c,id,sinAviso(v)]);
+  return cola;
+}
+let copiandoNube=false;
+async function copiarSeguroANube(o){
+  if(modo!=='nube'||!CAP.sync||!uid)return avisoCorto('Primero abre tu cuenta privada.');
+  const cola=cosasDeRespaldo(o);if(!cola.length)return avisoCorto('No encontré nada para copiar.');
+  if(copiandoNube)return;copiandoNube=true;let nuevas=0,ya=0,fallas=0;
+  try{for(const[col,id,payload]of cola){
+    const{error}=await CAP.sync.from('mi_dia_items').insert({owner_id:uid,collection:col,item_id:id,payload:JSON.parse(JSON.stringify(payload)),updated_at:new Date().toISOString()});
+    if(!error){D[col].set(id,payload);nuevas++;continue}
+    if(error.code==='23505')ya++;else fallas++;
+  }}finally{copiandoNube=false}
+  localNube();pintar();avisoCorto(`Copié ${nuevas}. Ya estaban ${ya}; no reemplacé ni borré nada.${fallas?' Algunas no se pudieron copiar.':''}`);
 }
 const nuevo=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
@@ -667,10 +688,10 @@ elegirpago(t){
   hoja(t==='debo'?'¿A quién le pagaste?':'¿Quién te pagó?',l.length?ul(l.map(filaC))+'<p class="nota">Toca una cuenta para anotar cuánto pagó.</p>':'<p>No hay cuentas pendientes.</p>')},
 ajustes(){
   const donde={cuenta:'En tu cuenta de Claude, privado para ti.',nube:'Sincronizado de forma privada entre tus dispositivos.',local:'Solo en este dispositivo.',abriendo:'Todavía abriendo tus datos.'}[modo];
-  hoja('Ajustes',`${cam('nombre','Cómo te llamas',D.perfil.get('yo')?.nombre,'autocomplete="given-name" maxlength="24"')}<label class="btn c">${D.perfil.get('yo')?.foto?'Cambiar mi foto':'Poner mi foto'}<input type="file" id="f-foto" accept="image/*" hidden></label><div><b>Dónde se guarda</b><p class="nota">${donde}</p></div>${modo==='nube'?'<button type="button" class="btn" data-a="salirnube">Salir de esta cuenta en este dispositivo</button>':'<button type="button" class="btn v" data-a="conectar">Continuar con Google</button>'}<div><b>Avisos al celular</b><p class="nota">${CAP.mcp?'Llegan por Google Calendar. Ten esa app instalada y con las notificaciones encendidas.':'Se encienden al abrir la app dentro de Claude, con Google Calendar conectado.'}</p></div>
+  hoja('Ajustes',`${cam('nombre','Cómo te llamas',D.perfil.get('yo')?.nombre,'autocomplete="given-name" maxlength="24"')}<label class="btn c">${D.perfil.get('yo')?.foto?'Cambiar mi foto':'Poner mi foto'}<input type="file" id="f-foto" accept="image/*" hidden></label><div><b>Dónde se guarda</b><p class="nota">${donde}</p></div>${modo==='nube'?'<button type="button" class="btn v" data-a="copiarlocal">Copiar lo de este dispositivo sin borrar nada</button><button type="button" class="btn" data-a="salirnube">Salir de esta cuenta en este dispositivo</button>':'<button type="button" class="btn v" data-a="conectar">Conectar con enlace al correo</button>'}<div><b>Avisos al celular</b><p class="nota">${CAP.mcp?'Llegan por Google Calendar. Ten esa app instalada y con las notificaciones encendidas.':'Se encienden al abrir la app dentro de Claude, con Google Calendar conectado.'}</p></div>
   <button type="button" class="btn" data-a="resumen">Copiar resumen de cuentas</button>
   <button type="button" class="btn" data-a="respaldo">Copiar respaldo</button>
-  <label class="cam">Traer un respaldo<textarea id="f-resp" placeholder="Pega aquí el respaldo que copiaste"></textarea></label>${ERR}<button class="btn c">Traer mis datos</button><p class="nota" style="text-align:center;margin-top:14px">Versión 13 · 19 de diciembre</p>`,async()=>{
+  <label class="cam">${modo==='nube'?'Pega aquí tu respaldo si el enlace abrió otro lugar':'Traer un respaldo'}<textarea id="f-resp" placeholder="Pega aquí el respaldo que copiaste"></textarea></label>${modo==='nube'?'<button type="button" class="btn v" data-a="copiarpegado">Copiar respaldo sin borrar ni reemplazar</button>':ERR+'<button class="btn c">Traer mis datos</button>'}<p class="nota" style="text-align:center;margin-top:14px">Versión 13 · 19 de diciembre</p>`,async()=>{
     let o;try{o=JSON.parse($('#f-resp').value)}catch{return falla('Ese texto no es un respaldo.')}
     const s=v=>typeof v==='string',pl=v=>Number.isFinite(v)&&v>0,OK={tareas:v=>s(v.texto)&&ES_F.test(v.fecha),cuentas:v=>s(v.nombre)&&pl(v.monto)&&(v.pagos||[]).every?.(p=>pl(p?.monto)&&ES_F.test(p.fecha)),movs:v=>s(v.nombre)&&pl(v.monto)&&ES_F.test(v.fecha),comidas:()=>true,perfil:v=>s(v.foto||'')&&s(v.nombre||''),mensajes:v=>s(v.para)&&s(v.texto)};
     const cola=[];for(const c of COLS)for(const[id,v]of Object.entries(o?.[c]||{}))if(v&&typeof v==='object'&&/^[\w-]{1,80}$/.test(id)&&OK[c](v))cola.push([c,id,sinAviso(v)]);
@@ -679,12 +700,26 @@ ajustes(){
     cerrar();let n=0;for(const x of cola)if(await escribir(...x))n++;let q=0;for(const x of del)if(await escribir(...x))q++;avisoCorto(`Guardé ${n} de ${cola.length} cosas.`+(del.length?` Quité ${q}.`:''))})},
 async conectar(){
   const cfg=window.MI_DIA_SYNC||{};
-  if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase)return hoja('Conectar Mi Día','<p>La conexión privada aún no está terminada. Tus datos siguen solo en este dispositivo y no se ha enviado nada.</p><p class="nota">Falta crear el espacio privado y conectar Google una sola vez.</p>');
+  if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase)return hoja('Conectar Mi Día','<p>La conexión privada aún no está puesta en esta copia. Tus datos originales siguen solo en este dispositivo.</p>');
+  hoja('Enlace a tu correo',`${cam('email','Tu correo personal',localStorage.getItem('mi-dia-sync-email')||'','type="email" autocomplete="email" inputmode="email"')}<p class="nota">Te mandamos un enlace de un solo uso. No mueve ni borra tus datos.</p><button type="button" class="btn v" data-a="enlacecorreo">Enviar enlace</button>`);
+},
+async enlacecorreo(){
+  const email=$('#f-email')?.value.trim().toLowerCase(),cfg=window.MI_DIA_SYNC||{};
+  if(!/^\S+@\S+\.\S+$/.test(email))return avisoCorto('Escribe tu correo completo.');
   CAP.sync=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
-  const{error}=await CAP.sync.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
-  if(error)avisoCorto('No se pudo abrir Google. Intenta otra vez.');
+  const{error}=await CAP.sync.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+  if(error)return avisoCorto('No pude enviar el enlace. Intenta otra vez.');
+  localStorage.setItem('mi-dia-sync-email',email);cerrar();avisoCorto('Listo. Abre el enlace que llegó a tu correo.');
 },
 async salirnube(){if(CAP.sync)await CAP.sync.auth.signOut();CAP.sync=null;abrirLocal();cerrar();avisoCorto('Cerraste sesión solo en este dispositivo.')},
+async copiarlocal(){
+  let o={};try{o=JSON.parse(localStorage.getItem(LL)||'{}')}catch{}
+  await copiarSeguroANube(o);
+},
+async copiarpegado(){
+  let o;try{o=JSON.parse($('#f-resp')?.value||'')}catch{return avisoCorto('Ese texto no es un respaldo.')}
+  await copiarSeguroANube(o);
+},
 async gmail(){
   if(!CAP.mcp||!CAP.sample)return hoja('Buscar en Gmail','<span class="obj o-cuenta heroe"></span><p>Esta parte funciona al abrir la app dentro de Claude, con tu Gmail conectado.</p><p class="nota">Mientras tanto, anota tus cuentas a mano.</p>');
   const k=hoja('Buscar en Gmail','<span class="obj o-cuenta heroe"></span><p role="status" id="gst">Buscando recibos y pagos de los últimos 30 días…</p><p class="nota">Solo lee. Tú eliges qué se guarda.</p>'),di=t=>{if(k===turno)$('#gst').textContent=t};
@@ -1094,16 +1129,16 @@ async function abrirNube(){
   if(!session)return false;
   uid=session.user.id;modo='abriendo';est('Abriendo tu Mi Día…');
   const{data:filas,error}=await CAP.sync.from('mi_dia_items').select('collection,item_id,payload').eq('owner_id',uid);
-  if(error){est('No pude abrir tu espacio privado. Tus datos locales siguen aquí.');return false}
+  if(error){
+    const copia=leerNubeLocal(),hay=COLS.some(c=>Object.keys(copia[c]||{}).length);
+    if(!hay){est('No pude abrir tu espacio privado. Tus datos originales siguen intactos aquí.');return false}
+    for(const c of COLS)D[c]=new Map(Object.entries(copia[c]||{}));modo='nube';est('Sin conexión: mostrando la última copia sincronizada.');pintar();return true;
+  }
   for(const c of COLS)D[c]=new Map();
   for(const f of filas||[])if(COLS.includes(f.collection))D[f.collection].set(f.item_id,f.payload);
-  if(!(filas||[]).length){
-    let origen={};try{origen=JSON.parse(localStorage.getItem(LL)||'{}')}catch{}
-    const subir=[];for(const c of COLS)for(const[id,payload]of Object.entries(origen[c]||{}))subir.push({owner_id:uid,collection:c,item_id:id,payload,updated_at:new Date().toISOString()});
-    if(subir.length){const{error:e}=await CAP.sync.from('mi_dia_items').upsert(subir,{onConflict:'owner_id,collection,item_id'});if(e){est('No se pudo copiar todavía lo que ya estaba en este dispositivo.');return false}}
-  }
-  modo='nube';local();est('');pintar();
-  CAP.sync.channel('mi-dia-'+uid).on('postgres_changes',{event:'*',schema:'public',table:'mi_dia_items',filter:'owner_id=eq.'+uid},c=>{const f=c.new?.collection||c.old?.collection,id=c.new?.item_id||c.old?.item_id;if(!COLS.includes(f)||!id)return;if(c.eventType==='DELETE')D[f].delete(id);else D[f].set(id,c.new.payload);local();pintar()}).subscribe();
+  /* Una cuenta vacía queda vacía: la copia del historial siempre es un toque consciente. */
+  modo='nube';localNube();est('');pintar();
+  CAP.sync.channel('mi-dia-'+uid).on('postgres_changes',{event:'*',schema:'public',table:'mi_dia_items',filter:'owner_id=eq.'+uid},c=>{const f=c.new?.collection||c.old?.collection,id=c.new?.item_id||c.old?.item_id;if(!COLS.includes(f)||!id)return;if(c.eventType==='DELETE')D[f].delete(id);else D[f].set(id,c.new.payload);localNube();pintar()}).subscribe();
   return true;
 }
 async function arrancar(){
