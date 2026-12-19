@@ -266,6 +266,37 @@ dialog .lista{margin-block:4px}.ejem{padding:8px 2px}
 .kmes button{position:relative;aspect-ratio:1;border-radius:12px;background:var(--gris);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}.kmes button b{font-size:14px;font-weight:600}.kmes button span{font-size:9.5px;font-weight:600;min-height:11px}
 .kmes button.on{background:var(--vino);color:#fff}.kmes button.lib{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .kmes em{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--ink)}.kmes .on em{background:#fff}
+/* responsive: solo la pantalla principal (la única con form.rap) */
+@media(max-width:739px){
+/* celular: una columna y la voz al alcance del pulgar, al lado del menú y sin tapar nada */
+form.rap .cuad.voz{position:fixed;z-index:5;right:var(--lado);bottom:max(14px,calc(env(safe-area-inset-bottom,0px) - 4px));width:66px;height:66px;border:6px solid var(--ink);border-radius:50%;box-shadow:0 12px 24px rgba(0,0,0,.32)}
+form.rap .cuad.voz svg{width:27px;height:27px}
+body:has(form.rap) nav{left:var(--lado);transform:none;width:calc(100vw - 2*var(--lado) - 76px)}
+.entra>form.rap{animation-name:aparece}@keyframes aparece{from{opacity:0}}
+}
+@media(max-width:374px){
+body:has(form.rap) nav span{display:none}body:has(form.rap) nav [aria-current=page]{flex-grow:1.3}
+}
+@media(min-width:740px){
+/* iPad y computador: Hoy a la izquierda; la semana y lo que sigue a la derecha */
+:root:has(form.rap){--lado:max(32px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+main:has(form.rap){max-width:1000px}
+#vista:has(>form.rap){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(7,auto) 1fr;column-gap:32px}
+#vista:has(>form.rap)>*{grid-column:1;align-self:start}
+#vista>h1:has(~form.rap){grid-row:1}#vista>.sub:has(~form.rap){grid-row:2}#vista>.pasos{grid-row:3}
+#vista>form.rap{grid-row:4}#vista>#hallazgos{grid-row:5}
+#vista>form.rap~.chips{grid-row:6;margin-inline:-10px;padding-inline:10px}
+#vista>form.rap~.cab{grid-row:7}
+#vista>form.rap~.lista,#vista>form.rap~.vacio{grid-row:8}
+#vista>form.rap~.cab:has(+.dias),#vista>form.rap~.dias,#vista>form.rap~.boleta{grid-column:2;grid-row:1/-1}
+#vista>form.rap~.cab:has(+.dias){margin:16px 0 0;height:32px}
+#vista>form.rap~.dias{margin-top:60px}
+#vista>form.rap~.boleta{margin-top:186px}
+}
+@media(min-width:1100px){
+main:has(form.rap){max-width:1184px}
+#vista:has(>form.rap){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:64px}
+}
 </style></head><body>
 <main>
   <div id="barra"><button class="lugar" data-a="cal" aria-label="Abrir el calendario"></button><button class="red" data-a="avisos" aria-label="Avisos"></button><button class="red foto" data-a="ajustes" aria-label="Ajustes y foto"></button></div>
