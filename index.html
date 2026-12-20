@@ -719,10 +719,10 @@ elegirpago(t){
   hoja(t==='debo'?'¿A quién le pagaste?':'¿Quién te pagó?',l.length?ul(l.map(filaC))+'<p class="nota">Toca una cuenta para anotar cuánto pagó.</p>':'<p>No hay cuentas pendientes.</p>')},
 ajustes(){
   const donde={cuenta:'En tu cuenta de Claude, privado para ti.',nube:'Sincronizado de forma privada entre tus dispositivos.',local:'Solo en este dispositivo.',abriendo:'Todavía abriendo tus datos.'}[modo];
-  hoja('Ajustes',`${cam('nombre','Cómo te llamas',D.perfil.get('yo')?.nombre,'autocomplete="given-name" maxlength="24"')}<label class="btn c">${D.perfil.get('yo')?.foto?'Cambiar mi foto':'Poner mi foto'}<input type="file" id="f-foto" accept="image/*" hidden></label><div><b>Dónde se guarda</b><p class="nota">${donde}</p></div>${modo==='nube'?'<button type="button" class="btn v" data-a="copiarlocal">Copiar lo de este dispositivo sin borrar nada</button><button type="button" class="btn" data-a="salirnube">Salir de esta cuenta en este dispositivo</button>':'<button type="button" class="btn v" data-a="conectar">Conectar con enlace al correo</button>'}<div><b>Avisos al celular</b><p class="nota">${CAP.mcp?'Llegan por Google Calendar. Ten esa app instalada y con las notificaciones encendidas.':'Se encienden al abrir la app dentro de Claude, con Google Calendar conectado.'}</p></div>
+  hoja('Ajustes',`${cam('nombre','Cómo te llamas',D.perfil.get('yo')?.nombre,'autocomplete="given-name" maxlength="24"')}<label class="btn c">${D.perfil.get('yo')?.foto?'Cambiar mi foto':'Poner mi foto'}<input type="file" id="f-foto" accept="image/*" hidden></label><div><b>Dónde se guarda</b><p class="nota">${donde}</p></div>${modo==='nube'?'<button type="button" class="btn v" data-a="copiarlocal">Copiar lo de este dispositivo sin borrar nada</button><button type="button" class="btn" data-a="salirnube">Salir de esta cuenta en este dispositivo</button>':'<button type="button" class="btn v" data-a="conectar">Entrar con mi contraseña</button>'}<div><b>Avisos al celular</b><p class="nota">${CAP.mcp?'Llegan por Google Calendar. Ten esa app instalada y con las notificaciones encendidas.':'Se encienden al abrir la app dentro de Claude, con Google Calendar conectado.'}</p></div>
   <button type="button" class="btn" data-a="resumen">Copiar resumen de cuentas</button>
   <button type="button" class="btn" data-a="respaldo">Copiar respaldo</button>
-  <label class="cam">${modo==='nube'?'Pega aquí tu respaldo si el enlace abrió otro lugar':'Traer un respaldo'}<textarea id="f-resp" placeholder="Pega aquí el respaldo que copiaste"></textarea></label>${modo==='nube'?'<button type="button" class="btn v" data-a="copiarpegado">Copiar respaldo sin borrar ni reemplazar</button>':ERR+'<button class="btn c">Traer mis datos</button>'}<p class="nota" style="text-align:center;margin-top:14px">Versión 13 · 19 de diciembre</p>`,async()=>{
+  <label class="cam">${modo==='nube'?'Pega aquí tu respaldo si el enlace abrió otro lugar':'Traer un respaldo'}<textarea id="f-resp" placeholder="Pega aquí el respaldo que copiaste"></textarea></label>${modo==='nube'?'<button type="button" class="btn v" data-a="copiarpegado">Copiar respaldo sin borrar ni reemplazar</button>':ERR+'<button class="btn c">Traer mis datos</button>'}<p class="nota" style="text-align:center;margin-top:14px">Versión 15 · 19 de diciembre</p>`,async()=>{
     let o;try{o=JSON.parse($('#f-resp').value)}catch{return falla('Ese texto no es un respaldo.')}
     const s=v=>typeof v==='string',pl=v=>Number.isFinite(v)&&v>0,OK={tareas:v=>s(v.texto)&&ES_F.test(v.fecha),cuentas:v=>s(v.nombre)&&pl(v.monto)&&(v.pagos||[]).every?.(p=>pl(p?.monto)&&ES_F.test(p.fecha)),movs:v=>s(v.nombre)&&pl(v.monto)&&ES_F.test(v.fecha),comidas:()=>true,perfil:v=>s(v.foto||'')&&s(v.nombre||''),mensajes:v=>s(v.para)&&s(v.texto)};
     const cola=[];for(const c of COLS)for(const[id,v]of Object.entries(o?.[c]||{}))if(v&&typeof v==='object'&&/^[\w-]{1,80}$/.test(id)&&OK[c](v))cola.push([c,id,sinAviso(v)]);
@@ -732,15 +732,16 @@ ajustes(){
 async conectar(){
   const cfg=window.MI_DIA_SYNC||{};
   if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase)return hoja('Conectar Mi Día','<p>La conexión privada aún no está puesta en esta copia. Tus datos originales siguen solo en este dispositivo.</p>');
-  hoja('Enlace a tu correo',`${cam('email','Tu correo personal',localStorage.getItem('mi-dia-sync-email')||'','type="email" autocomplete="email" inputmode="email"')}<p class="nota">Te mandamos un enlace de un solo uso. No mueve ni borra tus datos.</p><button type="button" class="btn v" data-a="enlacecorreo">Enviar enlace</button>`);
+  hoja('Entrar a Mi Día',`${cam('email','Tu correo personal',localStorage.getItem('mi-dia-sync-email')||'','type="email" autocomplete="email" inputmode="email"')}${cam('clave','Tu contraseña','','type="password" autocomplete="current-password" minlength="12"')}<p class="nota">Usa la misma contraseña en todos tus dispositivos. No envía enlaces ni mueve datos.</p><button type="button" class="btn v" data-a="entrarclave">Entrar</button>`);
 },
-async enlacecorreo(){
-  const email=$('#f-email')?.value.trim().toLowerCase(),cfg=window.MI_DIA_SYNC||{};
+async entrarclave(){
+  const email=$('#f-email')?.value.trim().toLowerCase(),password=$('#f-clave')?.value||'',cfg=window.MI_DIA_SYNC||{};
   if(!/^\S+@\S+\.\S+$/.test(email))return avisoCorto('Escribe tu correo completo.');
+  if(password.length<12)return avisoCorto('Tu contraseña debe tener al menos 12 letras o números.');
   CAP.sync=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
-  const{error}=await CAP.sync.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
-  if(error)return avisoCorto('No pude enviar el enlace. Intenta otra vez.');
-  localStorage.setItem('mi-dia-sync-email',email);cerrar();avisoCorto('Listo. Abre el enlace que llegó a tu correo.');
+  const{error}=await CAP.sync.auth.signInWithPassword({email,password});
+  if(error)return avisoCorto('El correo o la contraseña no coinciden.');
+  localStorage.setItem('mi-dia-sync-email',email);cerrar();if(await abrirNube())avisoCorto('Listo. Ya estás en tu Mi Día privado.');
 },
 async salirnube(){if(CAP.sync)await CAP.sync.auth.signOut();CAP.sync=null;abrirLocal();cerrar();avisoCorto('Cerraste sesión solo en este dispositivo.')},
 async copiarlocal(){
